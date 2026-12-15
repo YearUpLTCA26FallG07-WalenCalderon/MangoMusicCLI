@@ -20,18 +20,19 @@ public class UserDao {
 
     public List<User> searchUsers(String username) {
         List<User> users = new ArrayList<>();
-        String query = "SELECT user_id, username, email, signup_date, subscription_type, country " +
-                "FROM users " +
-                "WHERE username LIKE ? OR email LIKE ? " +
-                "ORDER BY username";
+        String query = """
+                SELECT user_id, username, email, signup_date, subscription_type, country
+                FROM users
+                WHERE username LIKE ? OR email LIKE ?
+                ORDER BY username""";
 
         try {
             Connection connection = dataManager.getConnection();
 
             try (PreparedStatement statement = connection.prepareStatement(query)) {
-
-                statement.setString(1, "%" + username + "%");
-                statement.setString(1, "%" + username + "%");
+                String pattern = "%" + username + "%";
+                statement.setString(1, pattern);
+                statement.setString(2, pattern);
 
                 try (ResultSet results = statement.executeQuery()) {
                     while (results.next()) {
