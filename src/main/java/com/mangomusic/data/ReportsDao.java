@@ -27,11 +27,10 @@ public class ReportsDao {
                 "GROUP BY DATE(played_at) " +
                 "ORDER BY activity_date DESC";
 
-        try {
-            Connection connection = dataManager.getConnection();
+        try(Connection connection = dataManager.getConnection();
+            PreparedStatement statement = connection.prepareStatement(query);
+            ResultSet rs = statement.executeQuery()) {
 
-            try (PreparedStatement statement = connection.prepareStatement(query);
-                 ResultSet rs = statement.executeQuery()) {
 
                 while (rs.next()) {
                     ReportResult result = new ReportResult();
@@ -39,9 +38,7 @@ public class ReportsDao {
                     result.addColumn("daily_active_users", rs.getInt("daily_active_users"));
                     results.add(result);
                 }
-            }
-
-        } catch (SQLException e) {
+            } catch (SQLException e) {
             System.err.println("Error running Daily Active Users report: " + e.getMessage());
             e.printStackTrace();
         }
