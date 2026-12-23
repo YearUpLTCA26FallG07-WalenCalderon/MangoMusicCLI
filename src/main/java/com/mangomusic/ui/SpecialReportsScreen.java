@@ -5,6 +5,8 @@ import com.mangomusic.models.ReportResult;
 import com.mangomusic.util.ConsoleColors;
 import com.mangomusic.util.InputValidator;
 
+import java.util.List;
+
 public class SpecialReportsScreen {
 
     private final ReportsDao reportsDao;
@@ -27,20 +29,17 @@ public class SpecialReportsScreen {
                     showMangoMusicMapped();
                     break;
                 case 2:
-                    //@TODO - Create report
-//                    showTopAlbums();
+                    showTopAlbums();
                     break;
                 case 3:
-                    //@TODO - Create report
-//                    showUserDiversityScore();
+                    showUserDiversityScore();
                     break;
                 case 4:
-                    //@TODO - Create report
-//                    showPeakListeningHours();
+                    showPeakListeningHours();
                     break;
                 case 5:
                     //@TODO - Create Report
-                    //showSubscriptionEngagement();
+                    showSubscriptionEngagement();
                     break;
                 case 0:
                     running = false;
@@ -54,13 +53,91 @@ public class SpecialReportsScreen {
 
         System.out.println("\nPERSONALIZED ANALYTICS:");
         System.out.println("1. MangoMusic Mapped (Year in Review)");
-        System.out.println("2. Most Played Albums by Genre");
+        System.out.println("2. Album Performance Leaderboard");
         System.out.println("3. User Listening Diversity Score");
         System.out.println("4. Peak Listening Hours Analysis");
         System.out.println("5. Show User Subscription Engagement Analysis");
 
         System.out.println("\n0. Back to main menu");
         System.out.println();
+    }
+
+    private void showTopAlbums() {
+        InputValidator.clearScreen();
+        ConsoleColors.printSection("Top 20 Most Played Albums of All Time");
+
+        List<ReportResult> results = reportsDao.getTopAlbumsReport();
+        if (results.isEmpty()) {
+            ConsoleColors.printWarning("No album play data available.");
+        } else {
+            String rowFormat = "%-50s %-32s %-20s %6s %12s %17s%n";
+            System.out.printf(rowFormat, "Album", "Artist", "Genre", "Year", "Play Count", "Unique Listeners");
+            for (ReportResult result : results) {
+                System.out.printf(rowFormat,
+                        result.getString("album_title"),
+                        result.getString("artist_name"),
+                        result.getString("genre"),
+                        result.getString("release_year"),
+                        result.get("play_count"),
+                        result.get("unique_listeners"));
+            }
+        }
+
+        InputValidator.pressEnterToContinue();
+    }
+
+    private void showSubscriptionEngagement(){
+        InputValidator.clearScreen();
+        ConsoleColors.printSection("Subscription Engagement!");
+
+        List<ReportResult> results = reportsDao.getSubscriptionEngagementReport();
+        if (results.isEmpty()) {
+            ConsoleColors.printWarning("No album play data available.");
+        } else {
+            for (ReportResult result : results) {
+                System.out.println(result.getString("subscription_type")
+                        + " | Usuarios: " + result.get("user_count")
+                        + " | Reproducciones: " + result.get("total_plays")
+                        + " | Promedio por usuario: " + result.get("avg_plays_per_user")
+                        + " | Completadas: " + result.get("completion_rate") + "%");
+            }
+        }
+    }
+
+    private void showUserDiversityScore() {
+        InputValidator.clearScreen();
+        ConsoleColors.printSection("User Listening Diversity Score");
+        System.out.println("Score = distinct artists / total plays * 100");
+        List<ReportResult> results = reportsDao.getUserDiversityReport();
+        if (results.isEmpty()) {
+            ConsoleColors.printWarning("No listening data available.");
+        }
+        for (ReportResult result : results) {
+            System.out.printf("%s | Plays: %s | Albums: %s | Artists: %s | Genres: %s | Score: %s%%%n",
+                    result.getString("username"),
+                    result.get("total_plays"),
+                    result.get("unique_albums"),
+                    result.get("unique_artists"),
+                    result.get("unique_genres"),
+                    result.get("diversity_score"));
+        }
+        InputValidator.pressEnterToContinue();
+    }
+
+    private void showPeakListeningHours() {
+        InputValidator.clearScreen();
+        ConsoleColors.printSection("Peak Listening Hours Analysis");
+        List<ReportResult> results = reportsDao.getPeakListeningHoursReport();
+        if (results.isEmpty()) {
+            ConsoleColors.printWarning("No listening data available.");
+        }
+        for (ReportResult result : results) {
+            System.out.printf("%02d:00 | Plays: %s | Unique listeners: %s%n",
+                    result.getInt("listening_hour"),
+                    result.get("play_count"),
+                    result.get("unique_listeners"));
+        }
+        InputValidator.pressEnterToContinue();
     }
 
     private void showMangoMusicMapped() {

@@ -46,6 +46,165 @@ public class ReportsDao {
         return results;
     }
 
+    public List<ReportResult> getTopAlbumsReport() {
+        List<ReportResult> results = new ArrayList<>();
+        String query = """
+                SELECT
+                    al.title AS album_title,
+                    ar.name AS artist_name,
+                    ar.primary_genre AS genre,
+                    al.release_year AS release_year,
+                    COUNT(*) AS play_count,
+                    COUNT(DISTINCT ap.user_id) AS unique_listeners
+                FROM album_plays AS ap
+                JOIN albums AS al ON ap.album_id = al.album_id
+                JOIN artists AS ar ON al.artist_id = ar.artist_id
+                GROUP BY al.album_id, al.title, ar.name, ar.primary_genre, al.release_year
+                ORDER BY play_count DESC, al.album_id
+                LIMIT 20
+                """;
+
+        try {
+            Connection connection = dataManager.getConnection();
+            try (PreparedStatement statement = connection.prepareStatement(query);
+                 ResultSet rs = statement.executeQuery()) {
+                while (rs.next()) {
+                    ReportResult result = new ReportResult();
+
+                    result.addColumn("album_title", rs.getString("album_title"));
+                    result.addColumn("artist_name", rs.getString("artist_name"));
+                    result.addColumn("genre", rs.getString("genre"));
+                    result.addColumn("release_year", rs.getObject("release_year", Integer.class));
+                    result.addColumn("play_count", rs.getLong("play_count"));
+                    result.addColumn("unique_listeners", rs.getLong("unique_listeners"));
+
+                    results.add(result);
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error running Album Performance Leaderboard: " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        return results;
+    }
+
+
+    //todo getSubscriptionEngagementReport()
+
+    public List<ReportResult> getSubscriptionEngagementReport(){
+        List<ReportResult> results = new ArrayList<>();
+
+        String  query = """
+                      SELECT
+                          us.subscription_type,
+                          COUNT(DISTINCT us.user_id) AS user_count,
+                          COUNT(ap.play_id) AS total_plays,
+                          ROUND(COUNT(*) * 1.0 / COUNT(DISTINCT us.user_id), 2)
+                            AS avg_plays_per_user,
+                          ROUND(SUM(CASE WHEN ap.completed = TRUE THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 2)
+                            AS completion_rate
+                      FROM users AS us
+                      JOIN album_plays AS ap ON us.user_id = ap.user_id
+                      GROUP BY us.subscription_type
+                      ORDER BY avg_plays_per_user DESC;
+        """;
+
+        try{
+            Connection connection = dataManager.getConnection();
+
+            try (PreparedStatement statement = connection.prepareStatement(query);
+            ResultSet rs = statement.executeQuery()){
+                while (rs.next()) {
+                    ReportResult result = new ReportResult();
+                    result.addColumn("user_count", rs.getLong("user_count"));
+                    result.addColumn("total_plays", rs.getLong("total_plays"));
+                    result.addColumn("avg_plays_per_user", rs.getBigDecimal("avg_plays_per_user"));
+                    result.addColumn("subscription_type", rs.getString("subscription_type"));
+
+                    result.addColumn("completion_rate", rs.getBigDecimal("completion_rate"));
+                    results.add(result);
+                }
+            }
+
+        }catch (SQLException e){
+            System.err.println("Error running Subscription Engagement Leaderboard: " + e.getMessage());
+        }
+        return results;
+
+    }
+
+
+
+    public List<ReportResult> getUserDiversityReport() {
+        List<ReportResult> results = new ArrayList<>();
+        String query = """
+                SELECT u.user_id, u.username,
+                       COUNT(*) AS total_plays,
+                       COUNT(DISTINCT ap.album_id) AS unique_albums,
+                       COUNT(DISTINCT al.artist_id) AS unique_artists,
+                       COUNT(DISTINCT ar.primary_genre) AS unique_genres,
+                       ROUND(COUNT(DISTINCT al.artist_id) * 100.0 / COUNT(*), 2) AS diversity_score
+                FROM album_plays ap
+                JOIN users u ON ap.user_id = u.user_id
+                JOIN albums al ON ap.album_id = al.album_id
+                JOIN artists ar ON al.artist_id = ar.artist_id
+                GROUP BY u.user_id, u.username
+                ORDER BY diversity_score DESC, total_plays DESC, u.user_id
+                """;
+
+        try {
+            Connection connection = dataManager.getConnection();
+            try (PreparedStatement statement = connection.prepareStatement(query);
+                 ResultSet rs = statement.executeQuery()) {
+                while (rs.next()) {
+                    ReportResult result = new ReportResult();
+                    result.addColumn("user_id", rs.getInt("user_id"));
+                    result.addColumn("username", rs.getString("username"));
+                    result.addColumn("total_plays", rs.getLong("total_plays"));
+                    result.addColumn("unique_albums", rs.getLong("unique_albums"));
+                    result.addColumn("unique_artists", rs.getLong("unique_artists"));
+                    result.addColumn("unique_genres", rs.getLong("unique_genres"));
+                    result.addColumn("diversity_score", rs.getBigDecimal("diversity_score"));
+                    results.add(result);
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error running User Listening Diversity report: " + e.getMessage());
+        }
+        return results;
+    }
+
+    public List<ReportResult> getPeakListeningHoursReport() {
+        List<ReportResult> results = new ArrayList<>();
+        String query = """
+                SELECT HOUR(played_at) AS listening_hour,
+                       COUNT(*) AS play_count,
+                       COUNT(DISTINCT user_id) AS unique_listeners
+                FROM album_plays
+                WHERE played_at IS NOT NULL
+                GROUP BY HOUR(played_at)
+                ORDER BY play_count DESC, listening_hour
+                """;
+
+        try {
+            Connection connection = dataManager.getConnection();
+            try (PreparedStatement statement = connection.prepareStatement(query);
+                 ResultSet rs = statement.executeQuery()) {
+                while (rs.next()) {
+                    ReportResult result = new ReportResult();
+                    result.addColumn("listening_hour", rs.getInt("listening_hour"));
+                    result.addColumn("play_count", rs.getLong("play_count"));
+                    result.addColumn("unique_listeners", rs.getLong("unique_listeners"));
+                    results.add(result);
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("Error running Peak Listening Hours report: " + e.getMessage());
+        }
+        return results;
+    }
+
     public List<ReportResult> getTopAlbumsThisMonthReport() {
         List<ReportResult> results = new ArrayList<>();
         String query = "SELECT " +
